@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User medical card and profile information",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "bloodType": { "type": "string" },
+        "allergies": { "type": "string" },
+        "medicalConditions": { "type": "string" },
+        "medications": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "An emergency contact linked to a user",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relationship": { "type": "string" },
+        "isPrimary": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "relationship", "isPrimary"]
+    },
+    "HistoryLog": {
+      "title": "HistoryLog",
+      "description": "Log of emergencies, voice situations, or safety checks",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["SOS", "Voice", "Safety Check"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["High", "Medium", "Low", "None"] },
+        "status": { "type": "string", "enum": ["Active", "Resolved"] },
+        "address": { "type": "string" },
+        "confidence": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "timestamp", "description"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Store specific user profiles and medical cards"
+    },
+    "users/{userId}/contacts/{contactId}": {
+      "schema": "Contact",
+      "description": "Store user emergency contacts"
+    },
+    "users/{userId}/history/{logId}": {
+      "schema": "HistoryLog",
+      "description": "Store historic events and emergency logs"
+    }
+  }
+}

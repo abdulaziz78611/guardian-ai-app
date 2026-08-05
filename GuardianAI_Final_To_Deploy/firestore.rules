@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for security and integrity
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    // Helper to validate User entity
+    function isValidUser(data) {
+      return data.keys().hasAll(['name']) 
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('bloodType' in data) || (data.bloodType is string && data.bloodType.size() <= 10))
+        && (!('allergies' in data) || (data.allergies is string && data.allergies.size() <= 500))
+        && (!('medicalConditions' in data) || (data.medicalConditions is string && data.medicalConditions.size() <= 1000))
+        && (!('medications' in data) || (data.medications is string && data.medications.size() <= 1000))
+        && (!('createdAt' in data) || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt is string);
+    }
+
+    // Helper to validate Contact entity
+    function isValidContact(data) {
+      return data.keys().hasAll(['name', 'phone', 'relationship', 'isPrimary'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 30
+        && data.relationship is string && data.relationship.size() > 0 && data.relationship.size() <= 50
+        && data.isPrimary is bool
+        && (!('createdAt' in data) || data.createdAt is string)
+        && (!('updatedAt' in data) || data.updatedAt is string);
+    }
+
+    // Helper to validate HistoryLog entity
+    function isValidHistoryLog(data) {
+      return data.keys().hasAll(['type', 'timestamp', 'description'])
+        && data.type is string && (data.type == 'SOS' || data.type == 'Voice' || data.type == 'Safety Check')
+        && data.timestamp is string
+        && data.description is string && data.description.size() <= 2000
+        && (!('severity' in data) || (data.severity is string && (data.severity == 'High' || data.severity == 'Medium' || data.severity == 'Low' || data.severity == 'None')))
+        && (!('status' in data) || (data.status is string && (data.status == 'Active' || data.status == 'Resolved')))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 500))
+        && (!('confidence' in data) || data.confidence is int)
+        && (!('createdAt' in data) || data.createdAt is string);
+    }
+
+    // Users Collection rules
+    match /users/{userId} {
+      allow read, write: if isOwner(userId) && isValidId(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUser(request.resource.data);
+
+      // Contacts Subcollection rules
+      match /contacts/{contactId} {
+        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(contactId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(contactId) && isValidContact(request.resource.data);
+      }
+
+      // History Subcollection rules
+      match /history/{logId} {
+        allow read, write: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow create, update: if isOwner(userId) && isValidId(userId) && isValidId(logId) && isValidHistoryLog(request.resource.data);
+      }
+    }
+  }
+}
